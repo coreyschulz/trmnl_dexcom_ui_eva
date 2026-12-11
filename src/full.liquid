@@ -1,0 +1,260 @@
+{%- comment -%}
+  Glucose surveillance console, 800x480, pure black and white.
+  Data comes from src/transform.js; fonts, numerals and patterns from shared.liquid.
+  Graph geometry: x = 784 - minutes_ago * 1.75, y = 92 + (ymax - value) * 220 / (ymax - ymin).
+{%- endcomment -%}
+<style>
+  .eva { position: fixed; left: 0; top: 0; width: 800px; height: 480px; background: #000; overflow: hidden; z-index: 10; }
+  .eva svg { display: block; }
+  .eva text { font-family: "EvaLabel", "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 700; }
+  .eva .k { fill: #000; }
+  .eva .mincho { font-family: "EvaMincho", "Shippori Mincho B1", serif; font-weight: 800; letter-spacing: 0; }
+  .eva .dot { font-family: "EvaDot", "DotGothic16", sans-serif; font-weight: 400; font-size: 16px; letter-spacing: 0; }
+</style>
+<div class="eva">
+{%- if status == nil %}
+{%- comment -%} No data from the transform yet (first save), or it failed outright. {%- endcomment %}
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" shape-rendering="crispEdges">
+  <rect width="800" height="480" fill="#000"/>
+  <polygon points="10,10 196,10 196,26 182,40 10,40" fill="#fff"/>
+  <text class="mincho k" x="19" y="34" font-size="25">血糖監視機構</text>
+  <text x="208" y="24" font-size="17" letter-spacing="3" fill="#fff">GLUCOSE SURVEILLANCE SYSTEM</text>
+  <rect x="10" y="46" width="780" height="2" fill="#fff"/>
+  <rect x="150" y="150" width="500" height="180" fill="#fff"/>
+  <rect x="150" y="150" width="500" height="12" fill="url(#eva-hazard)"/>
+  <rect x="150" y="318" width="500" height="12" fill="url(#eva-hazard)"/>
+  <text class="mincho k" x="400" y="238" font-size="64" text-anchor="middle">待機中</text>
+  <text class="k" x="400" y="274" font-size="24" text-anchor="middle" letter-spacing="4">{% if fatal %}SYSTEM FAULT{% else %}STANDBY // AWAITING FIRST SYNC{% endif %}</text>
+  <text class="k" x="400" y="300" font-size="15" text-anchor="middle" letter-spacing="2">{{ fatal | default: "SAVE THE PLUGIN SETTINGS, THEN FORCE REFRESH" }}</text>
+</svg>
+{%- else %}
+{%- assign alarm = false -%}{%- if level >= 1 -%}{%- assign alarm = true -%}{%- endif -%}
+{%- assign danger = false -%}{%- if level == 2 -%}{%- assign danger = true -%}{%- endif -%}
+{%- assign ink = "#fff" -%}{%- assign paper = "#000" -%}
+{%- if danger -%}{%- assign ink = "#000" -%}{%- assign paper = "#fff" -%}{%- endif -%}
+{%- assign span = graph.ymax | minus: graph.ymin | times: 1.0 -%}
+{%- assign y_high = graph.ymax | minus: graph.high | times: 220 | divided_by: span | round | plus: 92 -%}
+{%- assign y_low = graph.ymax | minus: graph.low | times: 220 | divided_by: span | round | plus: 92 -%}
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" shape-rendering="crispEdges">
+  <rect width="800" height="480" fill="#000"/>
+  <g fill="#fff" letter-spacing="1">
+
+  {%- comment -%} ---- header ---- {%- endcomment -%}
+  <polygon points="10,10 196,10 196,26 182,40 10,40" fill="#fff"/>
+  <text class="mincho k" x="19" y="34" font-size="25">血糖監視機構</text>
+  <text x="208" y="24" font-size="17" letter-spacing="3">GLUCOSE SURVEILLANCE SYSTEM</text>
+  {%- if notice %}
+  <rect x="208" y="28" width="336" height="14" fill="#fff"/>
+  <text class="k" x="212" y="40" font-size="13">{{ notice.text }}</text>
+  {%- else %}
+  <text x="208" y="40" font-size="13" letter-spacing="2">SENSOR UNIT G7 // {% if live %}SHARE LINK ESTABLISHED{% else %}AWAITING TELEMETRY{% endif %}</text>
+  {%- endif %}
+  {%- if alarm %}
+  <rect x="556" y="11" width="96" height="28" fill="#fff"/>
+  <text class="k" x="604" y="32" font-size="19" text-anchor="middle" letter-spacing="2">CODE:{{ status.code }}</text>
+  {%- else %}
+  <rect x="557" y="12" width="94" height="26" fill="none" stroke="#fff" stroke-width="2"/>
+  <text x="604" y="32" font-size="19" text-anchor="middle" letter-spacing="2">CODE:{{ status.code }}</text>
+  {%- endif %}
+  <text x="790" y="22" font-size="13" text-anchor="end" letter-spacing="2">UPDATED {{ time.date }}</text>
+  <text x="790" y="41" font-size="21" text-anchor="end" letter-spacing="2">{{ time.rendered }}</text>
+  <rect x="10" y="46" width="780" height="2" fill="#fff"/>
+
+  {%- comment -%} ---- current value ---- {%- endcomment -%}
+  {%- if danger %}
+  <rect x="10" y="56" width="408" height="290" fill="#fff"/>
+  <rect x="10" y="56" width="408" height="10" fill="url(#eva-hazard)"/>
+  <rect x="10" y="336" width="408" height="10" fill="url(#eva-hazard)"/>
+  {%- else %}
+  <path d="M10 72V56H26M402 56H418V72M418 330V346H402M26 346H10V330" fill="none" stroke="#fff" stroke-width="2"/>
+  {%- endif %}
+  <g fill="{{ ink }}">
+    <rect x="22" y="72" width="112" height="18"/>
+    <text x="28" y="86" font-size="14" fill="{{ paper }}" letter-spacing="2">BLOOD GLUCOSE</text>
+    <text class="mincho" x="142" y="90" font-size="24" fill="{{ ink }}">血糖値</text>
+    <text x="406" y="88" font-size="17" text-anchor="end" fill="{{ ink }}" letter-spacing="2">{{ unit }}</text>
+  </g>
+
+  {%- assign total = -14 -%}
+  {%- for g in glyphs -%}
+    {%- if g == "." -%}{%- assign total = total | plus: 34 -%}{%- else -%}{%- assign total = total | plus: 92 -%}{%- endif -%}
+  {%- endfor -%}
+  {%- assign scale = 1 -%}{%- if total > 270 -%}{%- assign scale = 0.86 -%}{%- endif -%}
+  {%- assign gx = total | times: -0.5 | round %}
+  <g transform="translate(154 270) scale({{ scale }}) skewX(-7) translate(0 -168)">
+    {%- for g in glyphs -%}
+      {%- assign id = g -%}{%- if g == "-" -%}{%- assign id = "dash" -%}{%- elsif g == "." -%}{%- assign id = "dot" -%}{%- endif %}
+    {%- if g != "." and live %}
+    <use href="#seg-8" x="{{ gx }}" fill="url(#eva-ghost)" {% if danger %}opacity="0"{% endif %}/>
+    {%- endif %}
+    {%- if live %}
+    <use href="#seg-{{ id }}" x="{{ gx }}" fill="{{ ink }}"/>
+    {%- else %}
+    <use href="#seg-{{ id }}" x="{{ gx }}" fill="#000" stroke="#fff" stroke-width="2"/>
+    {%- endif %}
+      {%- if g == "." -%}{%- assign gx = gx | plus: 34 -%}{%- else -%}{%- assign gx = gx | plus: 92 -%}{%- endif -%}
+    {%- endfor %}
+  </g>
+
+  {%- comment -%} trend hexagon {%- endcomment -%}
+  {%- if trend.fast and danger == false %}
+  <polygon points="322,150 344,112 388,112 410,150 388,188 344,188" fill="#fff"/>
+  {%- assign arrow = "#000" -%}
+  {%- else %}
+  <polygon points="322,150 344,112 388,112 410,150 388,188 344,188" fill="none" stroke="{{ ink }}" stroke-width="2"/>
+  {%- assign arrow = ink -%}
+  {%- endif %}
+  <g transform="translate(366 150) rotate({{ trend.rot }})" fill="{{ arrow }}">
+    {%- if trend.arrows == 1 %}
+    <polygon points="-24,-6 2,-6 2,-17 25,0 2,17 2,6 -24,6"/>
+    {%- elsif trend.arrows == 2 %}
+    <polygon points="-22,-17 2,-17 2,-24 20,-12 2,0 2,-7 -22,-7"/>
+    <polygon points="-22,7 2,7 2,0 20,12 2,24 2,17 -22,17"/>
+    {%- else %}
+    <rect x="-18" y="-4" width="36" height="8"/>
+    {%- endif %}
+  </g>
+  <text class="mincho" x="366" y="222" font-size="27" text-anchor="middle" fill="{{ ink }}">{{ trend.jp }}</text>
+  <text x="366" y="244" font-size="14" text-anchor="middle" fill="{{ ink }}" letter-spacing="2">{{ trend.en }}</text>
+
+  {%- comment -%} readouts {%- endcomment -%}
+  <g fill="{{ ink }}">
+    <rect x="22" y="282" width="384" height="1"/>
+    <rect x="128" y="290" width="1" height="46"/>
+    <rect x="270" y="290" width="1" height="46"/>
+    <text x="22" y="302" font-size="13" fill="{{ ink }}" letter-spacing="2">DELTA <tspan class="dot">変化量</tspan></text>
+    <text x="22" y="335" font-size="34" fill="{{ ink }}" letter-spacing="1">{{ delta }}</text>
+    <text x="140" y="302" font-size="13" fill="{{ ink }}" letter-spacing="2">CONTACT <tspan class="dot">最終受信</tspan></text>
+    <text x="140" y="335" font-size="34" fill="{{ ink }}" letter-spacing="2">{{ time.reading }}</text>
+    {%- if live %}
+    <text x="282" y="302" font-size="13" fill="{{ ink }}" letter-spacing="2">TARGET <tspan class="dot">目標</tspan></text>
+    <text x="282" y="335" font-size="34" fill="{{ ink }}" letter-spacing="1">{{ graph.low_label }}–{{ graph.high_label }}</text>
+    {%- else %}
+    <text x="282" y="302" font-size="13" fill="{{ ink }}" letter-spacing="2">SILENT <tspan class="dot">沈黙</tspan></text>
+    <text x="282" y="335" font-size="34" fill="{{ ink }}" letter-spacing="1">{{ time.age }}<tspan font-size="14" dx="6" letter-spacing="2">MIN</tspan></text>
+    {%- endif %}
+  </g>
+
+  {%- comment -%} ---- three-hour graph ---- {%- endcomment -%}
+  <rect x="430" y="56" width="122" height="18" fill="#fff"/>
+  <text class="k" x="436" y="70" font-size="14" letter-spacing="2">GLUCOSE HISTORY</text>
+  <text class="mincho" x="560" y="74" font-size="24">推移</text>
+  <text x="790" y="71" font-size="14" text-anchor="end" letter-spacing="2">LAST 3 HOURS</text>
+
+  <rect x="469" y="{{ y_high }}" width="316" height="{{ y_low | minus: y_high }}" fill="url(#eva-dots)"/>
+  {%- for line in graph.grid -%}
+    {%- assign y = graph.ymax | minus: line.v | times: 220 | divided_by: span | round | plus: 92 %}
+  <path d="M469 {{ y }}.5H785" stroke="#fff" stroke-width="1" stroke-dasharray="1 5" fill="none"/>
+  <text x="462" y="{{ y | plus: 5 }}" font-size="14" text-anchor="end">{{ line.label }}</text>
+  {%- endfor %}
+  <path d="M469 {{ y_high }}.5H785M469 {{ y_low }}.5H785" stroke="#fff" stroke-width="1" stroke-dasharray="7 4" fill="none"/>
+  <rect x="432" y="{{ y_high | minus: 8 }}" width="33" height="17" fill="#fff"/>
+  <text class="k" x="462" y="{{ y_high | plus: 5 }}" font-size="14" text-anchor="end">{{ graph.high_label }}</text>
+  <rect x="432" y="{{ y_low | minus: 8 }}" width="33" height="17" fill="#fff"/>
+  <text class="k" x="462" y="{{ y_low | plus: 5 }}" font-size="14" text-anchor="end">{{ graph.low_label }}</text>
+
+  <rect x="467" y="88" width="2" height="226" fill="#fff"/>
+  <rect x="467" y="312" width="319" height="2" fill="#fff"/>
+  {%- for tick in graph.ticks -%}
+    {%- assign x = tick.m | times: 1.75 | round -%}{%- assign x = 784 | minus: x %}
+  {%- if tick.label != "" %}
+  <rect x="{{ x }}" y="314" width="1" height="9" fill="#fff"/>
+  <text x="{{ x }}" y="338" font-size="14" text-anchor="middle">{{ tick.label }}</text>
+  {%- else %}
+  <rect x="{{ x }}" y="314" width="1" height="5" fill="#fff"/>
+  {%- endif %}
+  {%- endfor %}
+
+  {%- assign d = "" -%}{%- assign prev = 0 -%}
+  {%- for p in graph.pts -%}
+    {%- assign x = p[0] | times: 1.75 | round -%}{%- assign x = 784 | minus: x -%}
+    {%- assign y = graph.ymax | minus: p[1] | times: 220 | divided_by: span | round | plus: 92 -%}
+    {%- assign gap = prev | minus: p[0] -%}
+    {%- if forloop.first or gap > 8 -%}{%- assign d = d | append: "M" -%}{%- else -%}{%- assign d = d | append: "L" -%}{%- endif -%}
+    {%- assign d = d | append: x | append: " " | append: y | append: " " -%}
+    {%- assign prev = p[0] -%}
+  {%- endfor %}
+  <path d="{{ d }}" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" shape-rendering="geometricPrecision"/>
+  {%- for p in graph.pts -%}
+    {%- assign x = p[0] | times: 1.75 | round -%}{%- assign x = 784 | minus: x -%}
+    {%- assign y = graph.ymax | minus: p[1] | times: 220 | divided_by: span | round | plus: 92 %}
+  {%- if p[2] == 0 %}
+  <rect x="{{ x | minus: 2 }}" y="{{ y | minus: 2 }}" width="5" height="5" fill="#fff"/>
+  {%- else %}
+  <rect x="{{ x | minus: 3 }}" y="{{ y | minus: 3 }}" width="7" height="7" fill="#fff"/>
+  <rect x="{{ x | minus: 1 }}" y="{{ y | minus: 1 }}" width="3" height="3" fill="#000"/>
+  {%- endif %}
+  {%- if forloop.last and live %}
+  <polygon points="{{ x }},{{ y | minus: 10 }} {{ x | plus: 10 }},{{ y }} {{ x }},{{ y | plus: 10 }} {{ x | minus: 10 }},{{ y }}" fill="none" stroke="#fff" stroke-width="2"/>
+  {%- endif %}
+  {%- endfor %}
+  {%- if graph.pts.size == 0 %}
+  <rect x="496" y="168" width="262" height="60" fill="#fff"/>
+  <text class="k" x="627" y="193" font-size="19" text-anchor="middle" letter-spacing="3">{{ help[0] | default: "NO TELEMETRY" }}</text>
+  <text class="k" x="627" y="217" font-size="19" text-anchor="middle" letter-spacing="3">{{ help[1] }}</text>
+  {%- endif %}
+
+  {%- comment -%} ---- status plate ---- {%- endcomment -%}
+  {%- assign plate_ink = "#fff" -%}{%- assign plate_paper = "#000" -%}
+  {%- if alarm %}
+  {%- assign plate_ink = "#000" -%}{%- assign plate_paper = "#fff" -%}
+  <rect x="10" y="356" width="222" height="114" fill="#fff"/>
+  <rect x="10" y="356" width="222" height="9" fill="url(#eva-hazard)"/>
+  <rect x="10" y="461" width="222" height="9" fill="url(#eva-hazard)"/>
+  {%- else %}
+  <polygon points="11,357 215,357 231,373 231,469 11,469" fill="none" stroke="#fff" stroke-width="2"/>
+  {%- endif %}
+  <text x="22" y="{% if alarm %}386{% else %}384{% endif %}" font-size="13" fill="{{ plate_ink }}" letter-spacing="2">STATUS <tspan class="dot">状態</tspan></text>
+  <rect x="166" y="{% if alarm %}371{% else %}376{% endif %}" width="54" height="20" fill="{{ plate_ink }}"/>
+  <text class="dot" x="193" y="{% if alarm %}387{% else %}392{% endif %}" text-anchor="middle" fill="{{ plate_paper }}">{{ status.tag }}</text>
+  {%- assign jp_size = 50 -%}{%- if status.jp.size == 4 -%}{%- assign jp_size = 46 -%}{%- elsif status.jp.size >= 5 -%}{%- assign jp_size = 38 -%}{%- endif %}
+  <text class="mincho" x="20" y="{% if alarm %}432{% else %}434{% endif %}" font-size="{{ jp_size }}" fill="{{ plate_ink }}">{{ status.jp }}</text>
+  <text x="22" y="{% if alarm %}456{% else %}460{% endif %}" font-size="21" fill="{{ plate_ink }}" letter-spacing="3">{{ status.en }}</text>
+
+  {%- comment -%} ---- last 24 hours ---- {%- endcomment -%}
+  <rect x="244" y="356" width="546" height="1" fill="#fff"/>
+  <rect x="244" y="356" width="98" height="18" fill="#fff"/>
+  <text class="k" x="250" y="370" font-size="14" letter-spacing="2">24H SUMMARY</text>
+  <text class="mincho" x="350" y="376" font-size="22">総括</text>
+
+  <text x="246" y="400" font-size="13" letter-spacing="2">TIME IN RANGE <tspan class="dot">範囲内</tspan></text>
+  <text x="246" y="446" font-size="46" letter-spacing="1">{{ day.tir }}<tspan font-size="22" dx="3">%</tspan></text>
+  {%- assign lit = day.tir | plus: 2 | divided_by: 5 | floor -%}
+  {%- for i in (1..20) %}
+  {%- if i <= lit %}
+  <rect x="{{ i | times: 8 | plus: 238 }}" y="455" width="6" height="14" fill="#fff"/>
+  {%- else %}
+  <rect x="{{ i | times: 8 | plus: 238 }}.5" y="455.5" width="5" height="13" fill="none" stroke="#fff" stroke-width="1"/>
+  {%- endif %}
+  {%- endfor %}
+
+  <g font-size="17" letter-spacing="2">
+    <text x="424" y="400">AVG</text><text x="556" y="400" text-anchor="end">{{ day.avg }}</text>
+    <text x="424" y="423">BELOW</text><text x="556" y="423" text-anchor="end">{{ day.lo }}%</text>
+    <text x="424" y="446">ABOVE</text><text x="556" y="446" text-anchor="end">{{ day.hi }}%</text>
+    <text x="424" y="469">SPAN</text><text x="556" y="469" text-anchor="end">{{ day.span }}</text>
+  </g>
+  <rect x="424" y="406" width="132" height="1" fill="#fff"/>
+  <rect x="424" y="429" width="132" height="1" fill="#fff"/>
+  <rect x="424" y="452" width="132" height="1" fill="#fff"/>
+
+  {%- comment -%} 48 half-hour means: y = 450 - (value - 40) * 0.28 {%- endcomment -%}
+  {%- assign sy_high = graph.high | minus: 40 | times: 0.28 | round -%}{%- assign sy_high = 450 | minus: sy_high -%}
+  {%- assign sy_low = graph.low | minus: 40 | times: 0.28 | round -%}{%- assign sy_low = 450 | minus: sy_low %}
+  <text x="790" y="371" font-size="13" text-anchor="end" letter-spacing="2">30 MIN MEANS</text>
+  {%- for b in day.strip -%}
+    {%- if b[0] > 0 -%}
+      {%- assign bh = b[0] | minus: 40 | times: 0.28 | round | plus: 2 %}
+  <rect x="{{ forloop.index0 | times: 4 | plus: 598 }}" y="{{ 450 | minus: bh }}" width="3" height="{{ bh }}" fill="#fff"/>
+    {%- endif -%}
+  {%- endfor %}
+  <path d="M576 {{ sy_high }}.5H790M576 {{ sy_low }}.5H790" stroke="#fff" stroke-width="1" stroke-dasharray="2 2" fill="none"/>
+  <rect x="576" y="450" width="214" height="2" fill="#fff"/>
+  <rect x="598" y="452" width="1" height="5" fill="#fff"/><rect x="693" y="452" width="1" height="5" fill="#fff"/><rect x="788" y="452" width="1" height="5" fill="#fff"/>
+  <text x="598" y="470" font-size="13">-24H</text>
+  <text x="693" y="470" font-size="13" text-anchor="middle">-12H</text>
+  <text x="790" y="470" font-size="13" text-anchor="end">NOW</text>
+  </g>
+</svg>
+{%- endif %}
+</div>

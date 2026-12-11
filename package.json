@@ -1,0 +1,20 @@
+{
+  "name": "trmnl-dexcom-ui-eva",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Dexcom G7 glucose monitor for TRMNL e-ink, NERV-console styled",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "preview": "node tools/preview.mjs",
+    "live": "node tools/live.mjs",
+    "build": "node tools/build.mjs",
+    "fonts": "node tools/build-shared.mjs",
+    "screen": "node tools/screen.mjs"
+  },
+  "devDependencies": {
+    "liquidjs": "^10.21.0",
+    "playwright": "^1.49.0",
+    "pngjs": "^7.0.0"
+  }
+}

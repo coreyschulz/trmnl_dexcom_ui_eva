@@ -1,0 +1,63 @@
+---
+name: Glucose Surveillance
+description: Dexcom G7 on a NERV-style console
+strategy: static
+static_data: '{}'
+refresh_interval: 15
+no_screen_padding: 'yes'
+dark_mode: 'no'
+serverless_language: node
+custom_fields:
+- keyname: about
+  field_type: author_bio
+  name: About This Plugin
+  description: Live Dexcom G7 glucose, trend, three-hour history and 24-hour summary, read from Dexcom Share. In the Dexcom app, turn on Share and invite at least one follower first. Not a medical device; treat from your Dexcom receiver or app.
+- keyname: dexcom_username
+  field_type: string
+  name: Dexcom username
+  description: The login of the account wearing the sensor (not a follower). Email, username, or phone as +11234567890.
+  placeholder: you@example.com
+- keyname: dexcom_password
+  field_type: password
+  name: Dexcom password
+  description: Stored by TRMNL and sent only to Dexcom.
+- keyname: dexcom_region
+  field_type: select
+  name: Dexcom region
+  description: Where the Dexcom account was created.
+  options:
+  - United States
+  - Outside US
+  - Japan
+  default: united_states
+- keyname: units
+  field_type: select
+  name: Units
+  options:
+  - mg/dL
+  - mmol/L
+  default: mg_dl
+- keyname: low
+  field_type: number
+  name: Low threshold
+  description: Bottom of the target range, in your units.
+  placeholder: 70
+  optional: true
+- keyname: high
+  field_type: number
+  name: High threshold
+  description: Top of the target range, in your units.
+  placeholder: 180
+  optional: true
+- keyname: urgent_low
+  field_type: number
+  name: Urgent low
+  description: Below this the whole reading panel inverts.
+  placeholder: 55
+  optional: true
+- keyname: urgent_high
+  field_type: number
+  name: Urgent high
+  description: Above this the whole reading panel inverts.
+  placeholder: 250
+  optional: true

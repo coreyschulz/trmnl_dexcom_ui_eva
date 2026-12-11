@@ -1,0 +1,6 @@
+node_modules/
+.cache/
+.env
+dist/
+preview/device.png
+preview/live.png
