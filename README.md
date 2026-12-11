@@ -31,8 +31,11 @@ Dexcom account.
 **In the Dexcom G7 app first:** turn on **Share** and invite at least one follower (it can be
 yourself at another address). Dexcom only publishes readings to Share once a follower exists.
 
-1. Run `npm run build` (needs only Node and `zip`) to produce `dist/glucose-surveillance.zip`,
-   then on trmnl.com go to **Plugins → Private Plugin → Import new** and choose it.
+1. Download `glucose-surveillance.zip` from the
+   [latest release](https://github.com/coreyschulz/trmnl_dexcom_ui_eva/releases/latest), then on
+   trmnl.com go to **Plugins → Private Plugin → Import new** and choose it. Private plugins need a
+   Developer edition device or a BYOD licence. (To build the zip yourself: `npm run build`, which
+   needs only Node and `zip`.)
 2. Open the new plugin's settings and fill in the form:
    - **Dexcom username / password** — the account that wears the sensor, not a follower's.
    - **Region**, **Units**, and thresholds if you want something other than 70 / 180 / 55 / 250 mg/dL.

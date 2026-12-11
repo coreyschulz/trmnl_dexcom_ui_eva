@@ -16,5 +16,6 @@ for (const f of FILES) {
 mkdirSync(new URL("dist/", root), { recursive: true });
 const zip = fileURLToPath(new URL("dist/glucose-surveillance.zip", root));
 rmSync(zip, { force: true });
-execFileSync("zip", ["-j", "-q", zip, ...FILES.map((f) => fileURLToPath(new URL(`src/${f}`, root)))]);
+// -X leaves out the builder's user and group ids, which zip records by default.
+execFileSync("zip", ["-j", "-q", "-X", zip, ...FILES.map((f) => fileURLToPath(new URL(`src/${f}`, root)))]);
 console.log(`dist/glucose-surveillance.zip ${statSync(zip).size} bytes`);
